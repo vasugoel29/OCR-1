@@ -5,14 +5,21 @@ services:
       dockerfile: Ollama.Dockerfile
       args:
         # Allows you to dynamically change what model gets baked (e.g. OLLAMA_MODEL=qwen2.5:0.5b docker compose up)
-        OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3.5:0.8B}
+        OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:1.5b}
     image: custom-ollama-baked:latest
     container_name: ollama-service
     ports:
       - "11434:11434"
     restart: unless-stopped
-    # GPU reservation removed for CPU-only compatibility
-    # To re-enable, add the 'deploy' section with 'driver: nvidia'
+    # GPU reservation for hardware acceleration (works on Linux + NVIDIA)
+    # NOTE: Commented out for macOS compatibility. Linux users with NVIDIA GPUs can uncomment this.
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
 
     # NOTE: Since the model is completely baked in via Ollama.Dockerfile, we don't need a volume here!
   ocr-pipeline-api:
@@ -34,7 +41,7 @@ services:
       # Logging configuration
       - PYTHONUNBUFFERED=1
       - LOG_LEVEL=INFO
-      - OLLAMA_MODEL=${OLLAMA_MODEL:-qwen3.5:0.8B}
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-qwen2.5:1.5b}
     restart: unless-stopped
     healthcheck:
       test:
@@ -48,12 +55,17 @@ services:
       timeout: 10s
       retries: 3
       start_period: 40s
-    # Resource limits (adjust based on your needs)
+    # Resource limits
     deploy:
       resources:
         limits:
-          cpus: "2"
+          cpus: "4"
           memory: 8G
         reservations:
-          cpus: "1"
+          cpus: "2"
           memory: 4G
+        # GPU reservation commented out for macOS compatibility
+        # devices:
+        #   - driver: nvidia
+        #     count: all
+        #     capabilities: [gpu]

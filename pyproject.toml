@@ -3,7 +3,7 @@ name = "ocr-pipeline"
 version = "1.2.0"
 description = "Production-ready self-hosted OCR pipeline with structured Pydantic outputs for ID documents"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [
     { name = "Your Organization", email = "your.email@example.com" }
@@ -93,7 +93,6 @@ include = [
     "/ocr_pipeline",
     "/config.yaml",
     "/README.md",
-    "/imghdr.py",
 ]
 
 # Dependency groups (modern uv syntax)

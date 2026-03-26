@@ -57,7 +57,6 @@ logs/
 ocr_pipeline.log
 
 # Project specific
-uv.lock
 .gemini/
 
 # Docker (avoid nested Docker builds)

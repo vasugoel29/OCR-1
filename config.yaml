@@ -82,7 +82,7 @@ ocr:
   paddle_ocr:
     use_angle_cls: true
     lang: 'en'  # 'en', 'ch', 'french', 'german', 'korean', 'japan'
-    use_gpu: false  # Set to true if GPU is available
+    use_gpu: false  # Set to true if GPU is available (typically Linux with NVIDIA)
     show_log: false
   
   min_word_confidence: 60  # PaddleOCR usually has higher confidence

@@ -8,18 +8,12 @@ from typing import Dict, Any
 
 logger = logging.getLogger("ocr_pipeline.api.ollama")
 
-# Possible URLs to reach Ollama from within a Docker container or natively
+# Possible URLs to reach Ollama. We prioritize the docker-compose sidecar!
 DEFAULT_OLLAMA_URLS = [
     os.getenv("OLLAMA_URL"),
-    "http://ollama-service:11434/api/generate", # Hits the new docker-compose sidecar!
-    "http://host.docker.internal:11434/api/generate",
-    "http://10.50.135.162:11434/api/generate",
-    "http://192.168.65.1:11434/api/generate",
-    "http://192.168.65.2:11434/api/generate",
-    "http://172.17.0.1:11434/api/generate",
-    "http://172.18.0.1:11434/api/generate",
-    "http://172.19.0.1:11434/api/generate",
-    "http://localhost:11434/api/generate"
+    "http://ollama-service:11434/api/generate", # Primary: Compose sidecar
+    "http://host.docker.internal:11434/api/generate", # Secondary: Docker desktop host
+    "http://localhost:11434/api/generate" # Local development
 ]
 OLLAMA_URLS = [url for url in DEFAULT_OLLAMA_URLS if url]
 
@@ -154,10 +148,11 @@ class OllamaExtractor:
         prompt = DISBURSEMENT_ORDER_PROMPT.replace("{raw_text}", raw_text)
         
         payload = {
-            "model": os.getenv("OLLAMA_MODEL", "qwen3.5:0.8B"),
+            "model": os.getenv("OLLAMA_MODEL", "qwen2.5:1.5b"),
             "prompt": prompt,
             "stream": False,
-            "format": "json"  # Hints ollama to return JSON
+            # Removing "format": "json" for reasoning models as it can cause empty responses
+            # when the model wants to output a <think> block first.
         }
         
         try:
@@ -190,7 +185,10 @@ class OllamaExtractor:
                 
             generated_text = result_json.get("response", "").strip()
             
-            # Extract JSON block
+            # Stage 1: Strip <think> tags if present (Chain-of-Thought models)
+            generated_text = re.sub(r'<think>.*?</think>', '', generated_text, flags=re.DOTALL).strip()
+            
+            # Stage 2: Extract JSON block
             json_match = re.search(r'```(?:json)?\s*(.*?)\s*```', generated_text, re.DOTALL | re.IGNORECASE)
             if json_match:
                 generated_text = json_match.group(1).strip()
@@ -224,10 +222,10 @@ class OllamaExtractor:
         prompt = DISBURSEMENT_ORDER_PROMPT.replace("{raw_text}", raw_text)
         
         payload = {
-            "model": os.getenv("OLLAMA_MODEL", "qwen3.5:0.8B"),
+            "model": os.getenv("OLLAMA_MODEL", "qwen2.5:1.5b"),
             "prompt": prompt,
             "stream": False,
-            "format": "json"
+            # Removing "format": "json" for reasoning models
         }
         
         try:
@@ -257,6 +255,10 @@ class OllamaExtractor:
                 
             generated_text = result_json.get("response", "").strip()
             
+            # Stage 1: Strip <think> tags if present
+            generated_text = re.sub(r'<think>.*?</think>', '', generated_text, flags=re.DOTALL).strip()
+            
+            # Stage 2: Extract JSON block
             json_match = re.search(r'```(?:json)?\s*(.*?)\s*```', generated_text, re.DOTALL | re.IGNORECASE)
             if json_match:
                 generated_text = json_match.group(1).strip()
